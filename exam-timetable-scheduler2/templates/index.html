@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Exam Timetable Scheduler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container">
+            <h1>Exam Timetable Scheduler</h1>
+            <p>Graph Coloring with a Greedy approach</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="panel" aria-label="Graph Coloring model">
+            <dl class="mapping">
+                <div><dt>Subject</dt><dd>Vertex</dd></div>
+                <div><dt>Shared student</dt><dd>Edge</dd></div>
+                <div><dt>Time slot</dt><dd>Color</dd></div>
+            </dl>
+        </section>
+
+        <div class="input-grid">
+            <section class="panel input-card" aria-labelledby="form-title">
+                <div class="card-header">
+                    <h2 id="form-title">Add Exams</h2>
+                    <button id="clear-all" type="button" class="button quiet small" hidden>Clear All</button>
+                </div>
+
+                <form id="subject-form" novalidate>
+                    <div class="field">
+                        <label for="subject-name">Exam code or name</label>
+                        <input id="subject-name" type="text" autocomplete="off" placeholder="e.g. CS101">
+                    </div>
+                    <div class="field">
+                        <label for="subject-students">Enrolled student IDs (comma separated)</label>
+                        <input id="subject-students" type="text" autocomplete="off" placeholder="e.g. S1, S2, S3">
+                    </div>
+                    <p id="form-message" class="message" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button id="submit-button" type="submit" class="button primary">Add Exam</button>
+                        <button id="cancel-edit" type="button" class="button quiet" hidden>Cancel</button>
+                    </div>
+                </form>
+
+                <p id="empty-subjects" class="muted">No exams yet.</p>
+                <div class="table-wrap">
+                    <table id="subject-table" class="data-table" hidden>
+                        <thead>
+                            <tr><th>Exam</th><th>Enrolled students</th><th><span class="sr-only">Actions</span></th></tr>
+                        </thead>
+                        <tbody id="subject-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel input-card" aria-labelledby="slots-heading">
+                <div class="card-header">
+                    <h2 id="slots-heading">Manage Time Slots</h2>
+                </div>
+
+                <form id="slot-form" novalidate>
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="slot-day">Day or date</label>
+                            <input id="slot-day" type="text" autocomplete="off" placeholder="e.g. Day 1">
+                        </div>
+                        <div class="field">
+                            <label for="slot-time">Time</label>
+                            <input id="slot-time" type="text" autocomplete="off" placeholder="e.g. 9-10 AM">
+                        </div>
+                    </div>
+                    <p id="slot-message" class="message" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button type="submit" class="button primary">Add Time Slot</button>
+                    </div>
+                </form>
+
+                <p id="empty-slots" class="muted">No time slots yet.</p>
+                <div class="table-wrap">
+                    <table id="slot-table" class="data-table" hidden>
+                        <thead>
+                            <tr><th>#</th><th>Time slot</th><th><span class="sr-only">Actions</span></th></tr>
+                        </thead>
+                        <tbody id="slot-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel" aria-labelledby="generate-heading">
+            <h2 id="generate-heading">Generate Timetable</h2>
+            <p id="generate-message" class="message" role="alert" hidden></p>
+            <button id="generate" type="button" class="button primary">Generate Timetable</button>
+        </section>
+
+        <div id="results" hidden>
+            <section id="visual" class="panel" aria-labelledby="visual-heading">
+                <div class="panel-header">
+                    <h2 id="visual-heading">Graph Coloring, Step by Step</h2>
+                    <p id="summary" class="summary"></p>
+                </div>
+
+                <div class="visual-grid">
+                    <div>
+                        <div id="graph" class="graph"></div>
+                        <p id="graph-caption" class="graph-caption" aria-live="polite"></p>
+                        <div id="legend" class="legend"></div>
+
+                        <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+                        <div class="controls">
+                            <button id="restart" type="button" class="button quiet small">Restart</button>
+                            <button id="back" type="button" class="button quiet small">Back</button>
+                            <button id="play" type="button" class="button primary small">Play</button>
+                            <button id="next" type="button" class="button quiet small">Next</button>
+                            <button id="finish" type="button" class="button quiet small">Show Result</button>
+                        </div>
+                    </div>
+
+                    <div class="explain">
+                        <div class="step-card" aria-live="polite">
+                            <p id="step-count" class="step-count"></p>
+                            <h3 id="step-title"></h3>
+                            <p id="step-text"></p>
+                        </div>
+
+                        <pre class="code" aria-label="Algorithm"><code><span data-line="0">graph = build_conflict_graph(subjects)</span>
+<span data-line="1">order = order_by_degree(graph)</span>
+<span data-line="2">for subject in order:</span>
+<span data-line="3">    used = colors of its neighbours</span>
+<span data-line="4">    color = smallest color not in used</span>
+<span data-line="5">    colors[subject] = color</span>
+<span data-line="6">timetable = group subjects by color</span></code></pre>
+
+                        <div>
+                            <h3>Greedy Order</h3>
+                            <p id="order-placeholder" class="muted">Subjects are sorted at step 3.</p>
+                            <table id="order-table" class="table" hidden>
+                                <thead>
+                                    <tr><th>#</th><th>Subject</th><th>Conflicts</th><th>Slot</th></tr>
+                                </thead>
+                                <tbody id="order-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="timetable-heading">
+                <h2 id="timetable-heading">Final Timetable</h2>
+                <div id="timetable" class="timetable"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="conflicts-heading">
+                <h2 id="conflicts-heading">Conflicts Found</h2>
+                <p id="no-conflicts" class="muted" hidden>No subjects share a student.</p>
+                <table id="conflict-table" class="table" hidden>
+                    <thead>
+                        <tr><th>Subjects</th><th>Shared Students</th></tr>
+                    </thead>
+                    <tbody id="conflict-body"></tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
